@@ -1,0 +1,21 @@
+# Stage 1: Build
+FROM maven:3.8.6-openjdk-8 AS builder
+
+WORKDIR /app
+
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+COPY src ./src
+RUN mvn clean package -DskipTests -B
+
+# Stage 2: Run
+FROM eclipse-temurin:8-jre-alpine
+
+WORKDIR /app
+
+COPY --from=builder /app/target/RetailmanageSystem_Hemanth07-0.0.1-SNAPSHOT.jar app.jar
+
+EXPOSE 8797
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

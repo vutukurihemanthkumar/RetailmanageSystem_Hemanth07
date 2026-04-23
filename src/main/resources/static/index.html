@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Retail Management System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #f2f2f2;
+            margin: 0;
+        }
+
+        h1, h3 {
+            margin-top: 20px;
+        }
+
+        .container {
+            padding: 20px;
+            width: 70%;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+            width: 200px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: blue;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: darkblue;
+        }
+
+        hr {
+            margin: 20px 0;
+        }
+
+        /* RESULT PANEL (BOTTOM RIGHT) */
+        .result-panel {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            width: 350px;
+            height: 400px;
+            background: black;
+            color: #00ff00;
+            padding: 10px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+
+        .result-panel h3 {
+            color: white;
+            margin-top: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Customer Management</h1>
+
+    <input type="text" id="ctype" placeholder="Customer Type (PREMIUM)">
+    <button onclick="getCustomers()">Search Customers</button>
+
+    <h3>Update Customer</h3>
+    <input type="number" id="cid" placeholder="Customer ID">
+    <input type="text" id="ctype2" placeholder="Type">
+    <input type="text" id="email" placeholder="Email">
+    <button onclick="updateCustomer()">Update</button>
+
+    <hr>
+
+    <h1>Product</h1>
+    <input type="number" id="pid" placeholder="Product ID">
+    <input type="number" id="stock" placeholder="Stock">
+    <button onclick="updateStock()">Update Product</button>
+
+    <hr>
+
+    <h1>Orders</h1>
+
+    <h3>By Customer ID</h3>
+    <input type="number" id="ocid" placeholder="Customer ID">
+    <button onclick="getOrders()">Get Orders</button>
+
+    <h3>By Type & Bill Range</h3>
+    <input type="text" id="otype" placeholder="Type">
+    <input type="number" id="min" placeholder="Min Amount">
+    <input type="number" id="max" placeholder="Max Amount">
+    <button onclick="getOrdersByRange()">Search Orders</button>
+
+</div>
+
+<!-- RESULT BOX -->
+<div class="result-panel">
+    <h3>Results</h3>
+    <pre id="resultBox">Results will appear here...</pre>
+</div>
+
+<script>
+
+const BASE_URL = "http://localhost:8797";
+
+/* COMMON RESULT DISPLAY */
+function showResult(data) {
+    try {
+        const json = JSON.parse(data);
+        document.getElementById("resultBox").innerText =
+            JSON.stringify(json, null, 2);
+    } catch {
+        document.getElementById("resultBox").innerText = data;
+    }
+}
+
+/* CUSTOMER API */
+function getCustomers() {
+    let type = document.getElementById("ctype").value;
+
+    fetch(`${BASE_URL}/customer/controller/getCustomersByType/${type}`)
+        .then(res => {
+            if (!res.ok) throw new Error("No Customers Found");
+            return res.text();
+        })
+        .then(showResult)
+        .catch(err => showResult(err.message));
+}
+
+function updateCustomer() {
+    let data = {
+        customerId: parseInt(document.getElementById("cid").value),
+        customerType: document.getElementById("ctype2").value,
+        customerEmail: document.getElementById("email").value
+    };
+
+    fetch(`${BASE_URL}/customer/controller/updateCustomer`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("Update Failed");
+        return res.text();
+    })
+    .then(showResult)
+    .catch(err => showResult(err.message));
+}
+
+/* PRODUCT API - FIXED */
+function updateStock() {
+    let data = {
+        productId: parseInt(document.getElementById("pid").value),
+        stock: parseInt(document.getElementById("stock").value) // ✅ FIX
+    };
+
+    fetch(`${BASE_URL}/product/controller/updateProductStock`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("Update Failed");
+        return res.text();
+    })
+    .then(showResult)
+    .catch(err => showResult(err.message));
+}
+
+/* ORDER API */
+function getOrders() {
+    let id = document.getElementById("ocid").value;
+
+    fetch(`${BASE_URL}/order/controller/getOrderDetailsByCustomerId/${id}`)
+        .then(res => {
+            if (!res.ok) throw new Error("No Orders Found");
+            return res.text();
+        })
+        .then(showResult)
+        .catch(err => showResult(err.message));
+}
+
+function getOrdersByRange() {
+    let type = document.getElementById("otype").value;
+    let min = document.getElementById("min").value;
+    let max = document.getElementById("max").value;
+
+    fetch(`${BASE_URL}/order/controller/getOrderDetailsByCustomerTypeAndBillInRange/${type}--${min}--${max}`)
+        .then(res => {
+            if (!res.ok) throw new Error("No Orders Found");
+            return res.text();
+        })
+        .then(showResult)
+        .catch(err => showResult(err.message));
+}
+
+</script>
+
+</body>
+</html>
